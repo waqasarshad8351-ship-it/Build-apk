@@ -1,0 +1,6 @@
+{
+  "name": "Nexa AI Studio",
+  "description": "AI YouTube creator platform for script generation, watch time optimization, SEO, thumbnail concepts, voice studio, repurposing, content planning, and channel analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

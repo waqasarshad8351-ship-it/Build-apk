@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFormat(fmt) {
+      return fmt in ['SHORTS_9_16', 'LONG_16_9'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['DRAFT', 'IN_PROGRESS', 'PUBLISHED'];
+    }
+
+    function isValidProjectType(ptype) {
+      return ptype in ['SCRIPT', 'VIDEO_STUDIO', 'WATCH_TIME', 'SEO', 'THUMBNAIL', 'VOICE', 'REPURPOSE'];
+    }
+
+    function isValidCreatorProject(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.projectType is string && isValidProjectType(data.projectType) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 30 &&
+             data.format is string && isValidFormat(data.format) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+             (!('visualStyle' in data) || (data.visualStyle is string && data.visualStyle.size() <= 60)) &&
+             (!('hookText' in data) || (data.hookText is string && data.hookText.size() <= 1500)) &&
+             data.scriptContent is string && data.scriptContent.size() >= 1 && data.scriptContent.size() <= 40000 &&
+             (!('seoSummary' in data) || (data.seoSummary is string && data.seoSummary.size() <= 10000)) &&
+             data.status is string && isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCalendarEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 31 &&
+             data.scheduledDate is string && data.scheduledDate.size() >= 8 && data.scheduledDate.size() <= 16 &&
+             data.topicTitle is string && data.topicTitle.size() >= 1 && data.topicTitle.size() <= 160 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.format is string && isValidFormat(data.format) &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 30 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000)) &&
+             data.status is string && isValidStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'projectType', 'category', 'language',
+                         'format', 'durationMinutes', 'scriptContent', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'projectType', 'category', 'language',
+                         'format', 'durationMinutes', 'visualStyle', 'hookText',
+                         'scriptContent', 'seoSummary', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCreatorProject(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidCreatorProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'projectType', 'category', 'language',
+                         'format', 'durationMinutes', 'visualStyle', 'hookText',
+                         'scriptContent', 'seoSummary', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'language', 'format', 'durationMinutes',
+                           'visualStyle', 'hookText', 'scriptContent', 'seoSummary', 'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/calendar/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'dayNumber', 'scheduledDate', 'topicTitle',
+                         'category', 'format', 'language', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dayNumber', 'scheduledDate', 'topicTitle',
+                         'category', 'format', 'language', 'notes', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCalendarEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidCalendarEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dayNumber', 'scheduledDate', 'topicTitle',
+                         'category', 'format', 'language', 'notes', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'dayNumber', 'scheduledDate', 'topicTitle', 'category',
+                           'format', 'language', 'notes', 'status', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}

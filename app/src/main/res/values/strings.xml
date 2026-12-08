@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Nexa AI Studio</string>
+    <string name="app_tagline">AI YouTube Creation &amp; Growth Platform</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="status_working">Fully Working</string>
+    <string name="status_api_key">Requires API Key / OAuth</string>
+    <string name="status_paid">Requires Paid / Blaze Plan</string>
+    <string name="status_setup">Requires External Setup</string>
+</resources>

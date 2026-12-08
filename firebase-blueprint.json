@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "CreatorProject": {
+      "title": "CreatorProject",
+      "description": "A saved YouTube creator asset (script, video storyboard, watch-time audit, SEO package, thumbnail concept, voiceover script, or repurposed social scripts).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the creator" },
+        "title": { "type": "string", "description": "Project title (1-150 chars)" },
+        "projectType": {
+          "type": "string",
+          "enum": ["SCRIPT", "VIDEO_STUDIO", "WATCH_TIME", "SEO", "THUMBNAIL", "VOICE", "REPURPOSE"],
+          "description": "Studio module that produced this project"
+        },
+        "category": { "type": "string", "description": "Content category (e.g. Islamic, Motivation, Education)" },
+        "language": { "type": "string", "description": "Primary language (English, Urdu, Punjabi, Arabic)" },
+        "format": {
+          "type": "string",
+          "enum": ["SHORTS_9_16", "LONG_16_9"],
+          "description": "Target video aspect ratio format"
+        },
+        "durationMinutes": { "type": "integer", "description": "Target video duration in minutes (1-180)" },
+        "visualStyle": { "type": "string", "description": "Optional visual style for video/thumbnail projects" },
+        "hookText": { "type": "string", "description": "Optional opening hook text" },
+        "scriptContent": { "type": "string", "description": "Full generated script, storyboard, audit, or repurposed output" },
+        "seoSummary": { "type": "string", "description": "Optional SEO titles, tags, description, and hashtags" },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "IN_PROGRESS", "PUBLISHED"],
+          "description": "Production workflow status"
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "title", "projectType", "category", "language", "format", "durationMinutes", "scriptContent", "status", "createdAt", "updatedAt"]
+    },
+    "CalendarEntry": {
+      "title": "CalendarEntry",
+      "description": "A scheduled or planned video entry inside the 30-day YouTube content planner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the creator" },
+        "dayNumber": { "type": "integer", "description": "Day slot in the 30-day calendar (1-30)" },
+        "scheduledDate": { "type": "string", "description": "Planned upload date in YYYY-MM-DD format" },
+        "topicTitle": { "type": "string", "description": "Video topic or working title (1-160 chars)" },
+        "category": { "type": "string", "description": "Video category" },
+        "format": {
+          "type": "string",
+          "enum": ["SHORTS_9_16", "LONG_16_9"],
+          "description": "Target video format"
+        },
+        "language": { "type": "string", "description": "Video language" },
+        "notes": { "type": "string", "description": "Optional production or hook notes" },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "IN_PROGRESS", "PUBLISHED"],
+          "description": "Workflow progress status"
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "dayNumber", "scheduledDate", "topicTitle", "category", "format", "language", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CreatorProject" },
+      "description": "User-owned creator studio projects and script/video history."
+    },
+    "/users/{userId}/calendar/{entryId}": {
+      "schema": { "$ref": "#/entities/CalendarEntry" },
+      "description": "User-owned 30-day YouTube content planner entries."
+    }
+  }
+}
